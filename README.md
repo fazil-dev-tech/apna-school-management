@@ -83,3 +83,17 @@ Feel free to fork this project and submit pull requests. For major changes, plea
 
 ## 📄 License
 [MIT](https://choosealicense.com/licenses/mit/)
+
+---
+
+## 📞 Tech Solutions & Support
+
+Looking for custom tech solutions, enterprise implementations, or need support with this project? Let's connect!
+
+- **Contact Number / WhatsApp:** +91 7019145837
+- **GitHub Profile:** [@fazil-dev-tech](https://github.com/fazil-dev-tech)
+
+<div align="center">
+  <br/>
+  <i>Built with ❤️ by Fazil. Delivering Premium Tech Solutions.</i>
+</div>
