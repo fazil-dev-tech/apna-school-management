@@ -184,7 +184,10 @@
         </div>
     </div>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/receipts.js"></script>
     <script>
@@ -219,7 +222,7 @@
               <div style="text-align: center;">
                 <span class="status-badge-lg invalid">❌ INVALID RECEIPT</span>
                 <p style="margin-top: var(--space-4); color: #666;">
-                  No receipt found with number: <strong>${receiptNumber}</strong>
+                  No receipt found with number: <strong>${Utils.escapeHtml(receiptNumber)}</strong>
                 </p>
                 <p style="color: var(--color-danger); margin-top: var(--space-2);">
                   This receipt does not exist in our system. Please check the number and try again.
@@ -237,7 +240,7 @@
           <div class="result-card ${isValid ? 'valid' : 'invalid'}">
             <div style="text-align: center; margin-bottom: var(--space-6);">
               <span class="status-badge-lg ${isValid ? 'valid' : 'invalid'}">
-                ${isValid ? '✅ VALID RECEIPT' : '❌ ' + receipt.status.toUpperCase()}
+                ${isValid ? '✅ VALID RECEIPT' : '❌ ' + Utils.escapeHtml(receipt.status.toUpperCase())}
               </span>
             </div>
 
@@ -249,7 +252,7 @@
             <div class="result-details">
               <div class="detail-item">
                 <label>Receipt Number</label>
-                <span>${receipt.receiptNumber}</span>
+                <span>${Utils.escapeHtml(receipt.receiptNumber)}</span>
               </div>
               <div class="detail-item">
                 <label>Payment Date</label>
@@ -257,42 +260,45 @@
               </div>
               <div class="detail-item">
                 <label>Student Name</label>
-                <span>${receipt.studentName}</span>
+                <span>${Utils.escapeHtml(receipt.studentName)}</span>
               </div>
               <div class="detail-item">
                 <label>Roll Number</label>
-                <span>${receipt.studentRollNo}</span>
+                <span>${Utils.escapeHtml(receipt.studentRollNo)}</span>
               </div>
               <div class="detail-item">
                 <label>Payment Mode</label>
-                <span>${receipt.paymentMode}</span>
+                <span>${Utils.escapeHtml(receipt.paymentMode)}</span>
               </div>
               <div class="detail-item">
                 <label>Verification Code</label>
-                <span style="font-family: monospace;">${receipt.verificationCode || '-'}</span>
+                <span style="font-family: monospace;">${Utils.escapeHtml(receipt.verificationCode || '-')}</span>
               </div>
               ${receipt.transactionId ? `
               <div class="detail-item" style="grid-column: span 2;">
                 <label>Transaction ID</label>
-                <span style="font-family: monospace;">${receipt.transactionId}</span>
+                <span style="font-family: monospace;">${Utils.escapeHtml(receipt.transactionId)}</span>
               </div>
               ` : ''}
             </div>
 
             <div style="text-align: center; margin-top: var(--space-6);">
-              <button class="btn btn-primary" onclick="Receipts.generate('${receipt.receiptNumber}')">
+              <button type="button" class="btn btn-primary" id="viewFullReceiptBtn">
                 📄 View Full Receipt
               </button>
             </div>
           </div>
         `;
+                document.getElementById('viewFullReceiptBtn').addEventListener('click', () => {
+                    Receipts.generate(receipt.receiptNumber);
+                });
             } catch (error) {
                 container.innerHTML = `
           <div class="result-card invalid">
             <div style="text-align: center;">
               <span class="status-badge-lg invalid">⚠️ ERROR</span>
               <p style="margin-top: var(--space-4); color: var(--color-danger);">
-                ${error.message}
+                ${Utils.escapeHtml(error.message)}
               </p>
             </div>
           </div>

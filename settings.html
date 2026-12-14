@@ -201,7 +201,10 @@
         </div>
     </div>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script>
@@ -211,9 +214,16 @@
             if (!Auth.requireRole('admin')) return;
             document.getElementById('userName').textContent = Auth.currentUser().name;
             await Utils.guard(async () => {
+                await loadSettings();
                 await loadAdmins();
                 await loadClasses();
             });
+        });
+
+        window.addEventListener('apna:sync-updated', async () => {
+            await loadSettings();
+            await loadAdmins();
+            await loadClasses();
         });
 
         async function loadAdmins() {
@@ -322,15 +332,56 @@
             Utils.showToast('Admin removed', 'success');
         }
 
+        async function loadSettings() {
+            await DB.ready();
+            const entries = await DB.getAll('settings');
+            const map = Object.fromEntries(entries.map(item => [item.key, item.value]));
+            if (map.schoolName) document.getElementById('schoolName').value = map.schoolName;
+            if (map.schoolAddress) document.getElementById('schoolAddress').value = map.schoolAddress;
+            if (map.academicYear) document.getElementById('academicYear').value = map.academicYear;
+            if (map.principalName) document.getElementById('principalName').value = map.principalName;
+        }
+
         async function saveSettings(e) {
             e.preventDefault();
-            // In a real app we'd save these to the 'settings' store
-            Utils.showToast('Settings saved successfully', 'success');
+            const user = Auth.currentUser();
+            const fields = [
+                { key: 'schoolName', value: document.getElementById('schoolName').value.trim() },
+                { key: 'schoolAddress', value: document.getElementById('schoolAddress').value.trim() },
+                { key: 'academicYear', value: document.getElementById('academicYear').value },
+                { key: 'principalName', value: document.getElementById('principalName').value.trim() }
+            ];
+            for (const entry of fields) {
+                await DB.update('settings', entry, user?.userId);
+            }
+            Utils.showToast('Settings saved & synced', 'success');
         }
 
         async function backupData() {
             const data = await DB.exportAll();
             Utils.exportToJSON(data, 'school_backup.json');
+        }
+
+        async function importData(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                await DB.importAll(parsed);
+                Utils.showToast('Backup imported successfully', 'success');
+                await loadSettings();
+                await loadAdmins();
+                await loadClasses();
+            } catch (err) {
+                Utils.showToast('Invalid backup file: ' + err.message, 'error');
+            } finally {
+                input.value = '';
+            }
+        }
+
+        async function resetSystem() {
+            await Utils.confirmAndResetDatabase({ redirectUrl: 'login.html?reset=1' });
         }
     </script>
 </body>

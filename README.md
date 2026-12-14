@@ -22,3 +22,13 @@
 - 👨‍🏫 **Faculty Portal**: Attendance tracking, marks entry, subject scheduling, and circular notices.
 - 🎒 **Student Hub**: Exam results view, timetable tracking, message board, and event calendar.
 - 👨‍👩‍👧 **Parent Portal**: Fee payment status, real-time student performance, and direct school communication.
+
+---
+
+## 👥 Development Team
+
+- **Mohamed Fazil Pasha**
+- **Manjunatha K**
+- **Rohan Bhushan**
+
+Under the guidance of **Dr. Kavitha H** — Siddaganga Institute of Technology

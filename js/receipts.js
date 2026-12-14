@@ -317,21 +317,21 @@ const Receipts = {
 
             <div class="receipt-number">
               <div>Receipt No.</div>
-              <div class="number">${receipt.receiptNumber}</div>
+              <div class="number">${Utils.escapeHtml(receipt.receiptNumber)}</div>
             </div>
 
             <div class="details">
               <div class="detail-row">
                 <span class="label">Student Name</span>
-                <span class="value">${receipt.studentName}</span>
+                <span class="value">${Utils.escapeHtml(receipt.studentName)}</span>
               </div>
               <div class="detail-row">
                 <span class="label">Roll Number</span>
-                <span class="value">${receipt.studentRollNo}</span>
+                <span class="value">${Utils.escapeHtml(receipt.studentRollNo)}</span>
               </div>
               <div class="detail-row">
                 <span class="label">Class</span>
-                <span class="value">${cls?.name || '-'}</span>
+                <span class="value">${Utils.escapeHtml(cls?.name || '-')}</span>
               </div>
               <div class="detail-row">
                 <span class="label">Payment Date</span>
@@ -339,18 +339,18 @@ const Receipts = {
               </div>
               <div class="detail-row">
                 <span class="label">Payment Mode</span>
-                <span class="value">${receipt.paymentMode}</span>
+                <span class="value">${Utils.escapeHtml(receipt.paymentMode)}</span>
               </div>
               ${receipt.transactionId ? `
               <div class="detail-row">
                 <span class="label">Transaction ID</span>
-                <span class="value">${receipt.transactionId}</span>
+                <span class="value">${Utils.escapeHtml(receipt.transactionId)}</span>
               </div>
               ` : ''}
               <div class="detail-row">
                 <span class="label">Status</span>
                 <span class="value" style="color: ${receipt.status === 'Valid' ? '#00D9A5' : '#FF5A5A'};">
-                  ${receipt.status}
+                  ${Utils.escapeHtml(receipt.status)}
                 </span>
               </div>
             </div>
@@ -382,22 +382,29 @@ const Receipts = {
         try {
             const html = await this.generateReceiptHTML(receiptNumber);
             const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                Utils.showToast('Popup blocked. Please allow popups to view the receipt.', 'warning');
+                return null;
+            }
             printWindow.document.write(html);
             printWindow.document.close();
-            return true;
+            return printWindow;
         } catch (error) {
             console.error('Error generating receipt:', error);
             Utils.showToast('Error generating receipt: ' + error.message, 'error');
-            return false;
+            return null;
         }
     },
 
     // Print receipt
     async print(receiptNumber) {
-        const success = await this.generate(receiptNumber);
-        if (success) {
+        const printWindow = await this.generate(receiptNumber);
+        if (printWindow) {
             setTimeout(() => {
-                window.print();
+                if (!printWindow.closed) {
+                    printWindow.focus();
+                    printWindow.print();
+                }
             }, 500);
         }
     }

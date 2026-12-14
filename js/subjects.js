@@ -21,6 +21,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadAllData();
 });
 
+window.addEventListener('apna:sync-updated', () => {
+    loadAllData().catch(console.error);
+});
+
 async function loadAllData() {
     await DB.ready();
 
@@ -124,15 +128,15 @@ function displaySubjects(filteredSubjects = null) {
       <div class="card">
         <div style="display: flex; gap: var(--space-4); margin-bottom: var(--space-4);">
           <div style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--color-royal-indigo), var(--color-aqua-glow)); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
-            ${subject.icon || '📚'}
+            ${Utils.escapeHtml(subject.icon || '📚')}
           </div>
           <div>
-            <h3 style="margin: 0; font-size: var(--text-lg);">${subject.name}</h3>
-            <p style="color: #666; font-size: var(--text-sm);">${subject.code}</p>
+            <h3 style="margin: 0; font-size: var(--text-lg);">${Utils.escapeHtml(subject.name)}</h3>
+            <p style="color: #666; font-size: var(--text-sm);">${Utils.escapeHtml(subject.code)}</p>
           </div>
         </div>
         <p style="color: #666; font-size: var(--text-sm); margin-bottom: var(--space-4);">
-          ${subject.description || 'No description provided.'}
+          ${Utils.escapeHtml(subject.description || 'No description provided.')}
         </p>
         <div style="display: flex; gap: var(--space-2); margin-bottom: var(--space-4);">
           <span class="badge badge-primary">${subject.credits || 1} Credits</span>
@@ -272,13 +276,13 @@ function displayAssignments() {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: var(--space-2);">
-            <span>${subject?.icon || '📚'}</span>
-            <strong>${subject?.name || 'Unknown'}</strong>
+            <span>${Utils.escapeHtml(subject?.icon || '📚')}</span>
+            <strong>${Utils.escapeHtml(subject?.name || 'Unknown')}</strong>
           </div>
         </td>
-        <td>${cls?.name || 'Unknown'}</td>
-        <td>${sec?.name || 'All'}</td>
-        <td>${fac?.name || 'Unassigned'}</td>
+        <td>${Utils.escapeHtml(cls?.name || 'Unknown')}</td>
+        <td>${Utils.escapeHtml(sec?.name || 'All')}</td>
+        <td>${Utils.escapeHtml(fac?.name || 'Unassigned')}</td>
         <td>${currentYear?.year || '-'}</td>
         <td>
           <button class="btn btn-sm btn-danger" onclick="deleteAssignment('${assignment.id}')">🗑️</button>
@@ -388,7 +392,7 @@ async function loadAssessments() {
         grid.innerHTML = `
       <div class="card" style="grid-column: span 3; text-align: center; padding: var(--space-8);">
         <div style="font-size: 4rem; margin-bottom: var(--space-4);">📝</div>
-        <h3>No Assessments for ${subject?.name}</h3>
+        <h3>No Assessments for ${Utils.escapeHtml(subject?.name)}</h3>
         <p style="color: #666; margin-bottom: var(--space-4);">Add assessment types like Unit Tests, Mid-Term, Final Exam.</p>
         <button class="btn btn-primary" onclick="openAssessmentModal()">➕ Add Assessment</button>
       </div>
@@ -400,8 +404,8 @@ async function loadAssessments() {
     <div class="card">
       <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: var(--space-4);">
         <div>
-          <h3 style="margin: 0;">${assessment.name}</h3>
-          <p style="color: #666; font-size: var(--text-sm);">${subject?.name}</p>
+          <h3 style="margin: 0;">${Utils.escapeHtml(assessment.name)}</h3>
+          <p style="color: #666; font-size: var(--text-sm);">${Utils.escapeHtml(subject?.name)}</p>
         </div>
         <span class="badge badge-primary">#${index + 1}</span>
       </div>

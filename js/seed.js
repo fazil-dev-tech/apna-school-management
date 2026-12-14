@@ -4,8 +4,21 @@
    ============================================ */
 
 const Seed = {
+    _seedingPromise: null,
+
     // Populate all enterprise demo data
     async populateAll() {
+        if (this._seedingPromise) {
+            return this._seedingPromise;
+        }
+
+        this._seedingPromise = this._runPopulateAll().finally(() => {
+            this._seedingPromise = null;
+        });
+        return this._seedingPromise;
+    },
+
+    async _runPopulateAll() {
         console.log('🌱 Starting enterprise data seeding...');
 
         try {
@@ -35,24 +48,30 @@ const Seed = {
                 return { success: true, message: 'Enterprise stores populated' };
             }
 
-            // Full seed for fresh install
-            await this.seedAcademicYears();
-            await this.seedClasses();
-            await this.seedSections();
-            await this.seedSubjects();
-            await this.seedAssessmentTypes();
-            await this.seedUsers();
-            await this.seedStudents();
-            await this.seedFaculty();
-            await this.seedSubjectAssignments();
-            await this.seedFees();
-            await this.seedAttendance();
-            await this.seedMarks();
-            await this.seedAttendance();
-            await this.seedMarks();
-            await this.seedCirculars();
-            await this.seedTimetable();
-            await this.seedSettings();
+            // Full seed for fresh install (batch sync so online pushes cleanly or queues if offline)
+            const runSeed = async () => {
+                await this.seedAcademicYears();
+                await this.seedClasses();
+                await this.seedSections();
+                await this.seedSubjects();
+                await this.seedAssessmentTypes();
+                await this.seedUsers();
+                await this.seedStudents();
+                await this.seedFaculty();
+                await this.seedSubjectAssignments();
+                await this.seedFees();
+                await this.seedAttendance();
+                await this.seedMarks();
+                await this.seedCirculars();
+                await this.seedTimetable();
+                await this.seedSettings();
+            };
+
+            if (typeof window !== 'undefined' && window.Sync) {
+                await window.Sync.runBatch(runSeed);
+            } else {
+                await runSeed();
+            }
 
             console.log('✅ Enterprise data seeded successfully!');
             return { success: true, message: 'Demo data populated successfully' };

@@ -190,7 +190,10 @@
         </div>
     </div>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/schema.js"></script>
@@ -439,6 +442,10 @@
             const table = document.getElementById('feesDataTable');
             Exports.toPDF(table, 'Fee Report');
         }
+
+        window.addEventListener('apna:sync-updated', () => {
+            if (typeof loadData === 'function') loadData().catch(console.error);
+        });
     </script>
 </body>
 

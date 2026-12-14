@@ -591,8 +591,8 @@
     <div class="footer-bottom">
       <p>© 2025 APNA SCHOOL Enterprise. All Rights Reserved.</p>
       <div class="dev-credits">
-        <p>Developed by: Mohamed Fazil Pasha, Jeevan MN, Shanthanu Kyashup, Arun Kumar</p>
-        <p>Siddaganga Institute of Technology</p>
+        <p>Developed by: Mohamed Fazil Pasha, Manjunatha K, Rohan Bhushan</p>
+        <p>Under the guidance of <strong>Dr. Kavitha H</strong> | Siddaganga Institute of Technology</p>
       </div>
     </div>
   </footer>
@@ -601,6 +601,9 @@
   <button class="btn btn-success seed-btn" onclick="seedDemoData()">🌱 Seed Demo Data</button>
 
   <!-- Scripts -->
+  <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/db.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/utils.js"></script>
@@ -655,7 +658,12 @@
       btn.disabled = false;
 
       if (result.success) {
-        Utils.showToast('Enterprise demo data populated!', 'success');
+        if (window.Sync && window.Sync.isOnline()) {
+          await window.Sync.flushQueue();
+          Utils.showToast('Demo data populated & synced to Supabase!', 'success');
+        } else {
+          Utils.showToast('Demo data populated offline. Will sync to Supabase when online.', 'warning');
+        }
       } else {
         Utils.showToast(result.message, 'warning');
       }

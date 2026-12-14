@@ -77,7 +77,7 @@ const Exports = {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${title}</title>
+        <title>${Utils.escapeHtml(title)}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; }
           h1 { color: #5A3FFF; margin-bottom: 20px; }
@@ -92,7 +92,7 @@ const Exports = {
       </head>
       <body>
         <div class="header">
-          <h1>🎓 APNA SCHOOL - ${title}</h1>
+          <h1>🎓 APNA SCHOOL - ${Utils.escapeHtml(title)}</h1>
           <div class="date">Generated: ${new Date().toLocaleString('en-IN')}</div>
         </div>
         ${tableElement.outerHTML}

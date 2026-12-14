@@ -128,7 +128,10 @@
         </div>
     </main>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script>
@@ -144,8 +147,7 @@
             setupSidebar(user.role);
 
             await Utils.guard(async () => {
-                const params = new URLSearchParams(window.location.search);
-                const studentId = params.get('id') || user.linkedId;
+                const studentId = Utils.resolveStudentId(user);
                 await loadTimetable(studentId);
             });
         });
@@ -236,6 +238,11 @@
                 </div>
             `).join('') + '</div>';
         }
+
+        window.addEventListener('apna:sync-updated', () => {
+            const user = Auth.currentUser();
+            if (user) loadTimetable(Utils.resolveStudentId(user)).catch(console.error);
+        });
     </script>
 </body>
 

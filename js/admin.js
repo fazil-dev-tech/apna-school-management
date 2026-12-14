@@ -48,8 +48,9 @@ const Admin = {
             summary.totalAmount += fee.totalAmount || 0;
             summary.paidAmount += fee.paidAmount || 0;
 
-            if (fee.status === 'paid') summary.paidCount++;
-            else if (fee.status === 'partial') summary.partialCount++;
+            const normalizedStatus = (fee.status || '').toLowerCase();
+            if (normalizedStatus === 'paid') summary.paidCount++;
+            else if (normalizedStatus === 'partial') summary.partialCount++;
             else summary.pendingCount++;
         });
 
@@ -63,7 +64,7 @@ const Admin = {
         const classMap = {};
 
         students.forEach(student => {
-            const cls = student.class;
+            const cls = student.class || student.classId || 'Unassigned';
             if (!classMap[cls]) {
                 classMap[cls] = { count: 0, students: [] };
             }

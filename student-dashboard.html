@@ -117,7 +117,10 @@
         </div>
     </main>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script>
@@ -250,6 +253,11 @@
                 </div>
             `).join('');
         }
+
+        window.addEventListener('apna:sync-updated', () => {
+            const user = Auth.currentUser();
+            if (user) loadStudentData(user.linkedId).catch(console.error);
+        });
     </script>
 </body>
 

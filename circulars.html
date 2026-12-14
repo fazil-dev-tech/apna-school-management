@@ -151,7 +151,10 @@
         </div>
     </div>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/schema.js"></script>
@@ -256,7 +259,7 @@
             <div>
               <div style="display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);">
                 <span style="font-size: 1.5rem;">${typeIcons[circular.type] || '📢'}</span>
-                <h3 style="margin: 0;">${circular.title}</h3>
+                <h3 style="margin: 0;">${Utils.escapeHtml(circular.title)}</h3>
                 ${circular.priority === 'Urgent' ? '<span class="badge badge-danger">URGENT</span>' : ''}
                 ${circular.priority === 'High' ? '<span class="badge badge-warning">HIGH</span>' : ''}
               </div>
@@ -266,14 +269,14 @@
               </p>
             </div>
             ${['admin', 'developer'].includes(userRole) ? `
-              <button class="btn btn-sm btn-danger" onclick="deleteCircular('${circular.id}')">🗑️</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteCircular('${Utils.escapeHtml(circular.id)}')">🗑️</button>
             ` : ''}
           </div>
-          <p style="white-space: pre-line; line-height: 1.6;">${circular.content}</p>
+          <p style="white-space: pre-line; line-height: 1.6;">${Utils.escapeHtml(circular.content)}</p>
           <div style="margin-top: var(--space-4); display: flex; gap: var(--space-2);">
-            <span class="badge badge-primary">${circular.type}</span>
+            <span class="badge badge-primary">${Utils.escapeHtml(circular.type)}</span>
             ${(circular.targetRoles || ['all']).map(r =>
-                `<span class="badge badge-glass">${r === 'all' ? 'Everyone' : r}</span>`
+                `<span class="badge badge-glass">${r === 'all' ? 'Everyone' : Utils.escapeHtml(r)}</span>`
             ).join('')}
           </div>
         </div>
@@ -332,6 +335,10 @@
                 await loadCirculars();
             }
         }
+
+        window.addEventListener('apna:sync-updated', () => {
+            if (typeof loadCirculars === 'function') loadCirculars().catch(console.error);
+        });
     </script>
 </body>
 

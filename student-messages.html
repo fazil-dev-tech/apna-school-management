@@ -48,7 +48,10 @@
         </div>
     </main>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script>
@@ -86,6 +89,12 @@
                     <a href="student-marks.html" class="sidebar-link"><span class="sidebar-icon">📝</span> Report Cards</a>
                     <a href="student-messages.html" class="sidebar-link active"><span class="sidebar-icon">💬</span> Messages</a>
                 `;
+            } else {
+                sidebar.innerHTML = `
+                    <a href="${Auth.getDashboardUrl(role)}" class="sidebar-link"><span class="sidebar-icon">📊</span> Dashboard</a>
+                    <a href="circulars.html" class="sidebar-link"><span class="sidebar-icon">📢</span> Circulars</a>
+                    <a href="student-messages.html" class="sidebar-link active"><span class="sidebar-icon">💬</span> Messages</a>
+                `;
             }
         }
 
@@ -95,13 +104,16 @@
 
             // Filter: Target role includes 'all' OR current role
             const myCirculars = circulars
-                .filter(c => c.targetRoles.includes('all') || c.targetRoles.includes(role))
+                .filter(c => {
+                    const roles = Array.isArray(c.targetRoles) ? c.targetRoles : ['all'];
+                    return roles.includes('all') || roles.includes(role);
+                })
                 .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
 
             const container = document.getElementById('circularsList');
 
             if (myCirculars.length === 0) {
-                container.innerHTML = '<div class="p-8 text-center text-muted">No new messages header.</div>';
+                container.innerHTML = '<div class="p-8 text-center text-muted">No new messages found.</div>';
                 return;
             }
 
@@ -112,11 +124,11 @@
                     </div>
                     <div class="activity-content">
                         <div class="activity-title">
-                            ${c.title}
+                            ${Utils.escapeHtml(c.title)}
                             ${c.priority === 'High' ? '<span class="badge badge-danger" style="margin-left:8px; font-size:10px;">Important</span>' : ''}
                         </div>
-                        <div class="activity-time">${new Date(c.publishedAt).toLocaleDateString()} • ${c.type}</div>
-                        <p style="margin-top: 8px; color: #555; line-height: 1.5;">${c.content}</p>
+                        <div class="activity-time">${new Date(c.publishedAt).toLocaleDateString()} • ${Utils.escapeHtml(c.type)}</div>
+                        <p style="margin-top: 8px; color: #555; line-height: 1.5;">${Utils.escapeHtml(c.content)}</p>
                     </div>
                 </div>
             `).join('');

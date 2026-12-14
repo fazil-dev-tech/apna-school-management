@@ -295,15 +295,15 @@ const MarksCard = {
               <div class="info-grid">
                 <div class="info-item">
                   <label>Student Name</label>
-                  <strong>${student.name}</strong>
+                  <strong>${Utils.escapeHtml(student.name)}</strong>
                 </div>
                 <div class="info-item">
                   <label>Roll Number</label>
-                  <strong>${student.rollNo}</strong>
+                  <strong>${Utils.escapeHtml(student.rollNo)}</strong>
                 </div>
                 <div class="info-item">
                   <label>Class & Section</label>
-                  <strong>${cls?.name || '-'} ${section?.name || ''}</strong>
+                  <strong>${Utils.escapeHtml(cls?.name || '-')} ${Utils.escapeHtml(section?.name || '')}</strong>
                 </div>
                 <div class="info-item">
                   <label>Date of Birth</label>
@@ -311,7 +311,7 @@ const MarksCard = {
                 </div>
                 <div class="info-item">
                   <label>Guardian Name</label>
-                  <strong>${student.guardianName || '-'}</strong>
+                  <strong>${Utils.escapeHtml(student.guardianName || '-')}</strong>
                 </div>
                 <div class="info-item">
                   <label>Generated On</label>
@@ -340,7 +340,7 @@ const MarksCard = {
               <tbody>
                 ${subjectRows.map(row => `
                   <tr>
-                    <td class="subject-name">${row.icon} ${row.subject}</td>
+                    <td class="subject-name">${Utils.escapeHtml(row.icon)} ${Utils.escapeHtml(row.subject)}</td>
                     ${['Unit 1', 'Mid-Term', 'Unit 2', 'Final'].map(type => {
             const cell = row.assessments.find(a => a.name.includes(type.substring(0, 4)));
             return `<td>${cell ? `${cell.obtained}/${cell.max}` : '-'}</td>`;
@@ -409,23 +409,29 @@ const MarksCard = {
         try {
             const html = await this.generateMarksCardHTML(studentId, academicYearId);
             const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                Utils.showToast('Popup blocked. Please allow popups to view the marks card.', 'warning');
+                return null;
+            }
             printWindow.document.write(html);
             printWindow.document.close();
-            return true;
+            return printWindow;
         } catch (error) {
             console.error('Error generating marks card:', error);
             Utils.showToast('Error generating marks card', 'error');
-            return false;
+            return null;
         }
     },
 
     // Print marks card
     async print(studentId, academicYearId = null) {
-        const success = await this.generate(studentId, academicYearId);
-        if (success) {
+        const printWindow = await this.generate(studentId, academicYearId);
+        if (printWindow) {
             setTimeout(() => {
-                const printWindow = window.open('', '_blank');
-                printWindow.print();
+                if (!printWindow.closed) {
+                    printWindow.focus();
+                    printWindow.print();
+                }
             }, 500);
         }
     }

@@ -261,9 +261,13 @@ const Utils = {
 
     // Escape HTML
     escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     },
 
     // Parse query string
@@ -277,6 +281,60 @@ const Utils = {
             });
         }
         return params;
+    },
+
+    // Resolve student ID safely (students can only view their own linked record)
+    resolveStudentId(user) {
+        if (!user) return null;
+        if (user.role === 'student') return user.linkedId;
+        const params = new URLSearchParams(window.location.search);
+        return params.get('id') || user.linkedId;
+    },
+
+    // Guard async page handlers with toast error feedback
+    async guard(fn) {
+        try {
+            return await fn();
+        } catch (error) {
+            console.error('Operation failed:', error);
+            this.showToast(error?.message || 'An unexpected error occurred', 'error');
+            return null;
+        }
+    },
+
+    // Confirm and wipe both local IndexedDB and Supabase remote tables
+    async confirmAndResetDatabase({ redirectUrl = 'login.html?reset=1', onDone = null } = {}) {
+        const confirmed = await this.confirm(
+            'This will permanently clear ALL data from both your local storage and the Supabase database. Continue?',
+            'Clear All & Reset Database'
+        );
+        if (!confirmed) return false;
+
+        try {
+            const result = await DB.clearAll({ remote: true });
+            if (typeof sessionStorage !== 'undefined' && window.Auth?.SESSION_KEY) {
+                sessionStorage.removeItem(window.Auth.SESSION_KEY);
+            }
+
+            if (result?.queued) {
+                this.showToast('Local data cleared. Supabase will clear automatically when internet returns.', 'warning', 4500);
+            } else {
+                this.showToast('All local and Supabase data cleared!', 'success');
+            }
+
+            if (typeof onDone === 'function') {
+                await onDone(result);
+            } else if (redirectUrl) {
+                setTimeout(() => {
+                    window.location.href = redirectUrl;
+                }, 800);
+            }
+            return true;
+        } catch (error) {
+            console.error('Reset failed:', error);
+            this.showToast('Reset failed: ' + (error?.message || error), 'error');
+            return false;
+        }
     },
 
     // Set loading state on button

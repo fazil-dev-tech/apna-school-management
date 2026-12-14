@@ -1,15 +1,16 @@
 /* ============================================
    APNA SCHOOL - Enterprise IndexedDB Wrapper
-   Handles all local data storage operations
-   Version 2.0 - Enterprise SaaS Edition
+   Offline-First Local Storage + Supabase Sync
+   Version 3.0 - Offline-First Realtime Edition
    ============================================ */
 
 const DB = {
   name: 'ApnaSchoolDB',
-  version: 2, // Upgraded version for new stores
+  version: 3, // Upgraded version for offline sync queue & metadata
   db: null,
+  _readyPromise: null,
 
-  // Enhanced store definitions for enterprise
+  // Store definitions
   stores: {
     // Core user management
     users: { keyPath: 'id', indexes: ['username', 'role', 'linkedId'] },
@@ -52,37 +53,53 @@ const DB = {
     auditLog: { keyPath: 'id', indexes: ['action', 'userId', 'entityType', 'entityId', 'timestamp'] },
 
     // Templates
-    pdfTemplates: { keyPath: 'id', indexes: ['type', 'name'] }
+    pdfTemplates: { keyPath: 'id', indexes: ['type', 'name'] },
+
+    // Internal Offline Sync Stores
+    _syncQueue: { keyPath: 'id', indexes: ['storeName', 'recordId', 'updatedAt'] },
+    _syncMeta: { keyPath: 'key' }
+  },
+
+  isInternalStore(storeName) {
+    return storeName === '_syncQueue' || storeName === '_syncMeta';
+  },
+
+  dataStoreNames() {
+    return Object.keys(this.stores).filter(name => !this.isInternalStore(name));
   },
 
   // Initialize database
   async ready() {
     if (this.db) return this.db;
+    if (this._readyPromise) return this._readyPromise;
 
-    return new Promise((resolve, reject) => {
+    this._readyPromise = new Promise((resolve, reject) => {
       const request = indexedDB.open(this.name, this.version);
 
       request.onerror = () => {
+        this._readyPromise = null;
         console.error('Database error:', request.error);
         reject(request.error);
       };
 
       request.onsuccess = () => {
         this.db = request.result;
-        console.log('✅ Enterprise Database connected (v2.0)');
+        console.log('✅ Enterprise Database connected (v3.0 Offline-First)');
         resolve(this.db);
+
+        if (typeof window !== 'undefined' && window.Sync && !window.Sync.initialized) {
+          window.Sync.init().catch(err => console.warn('Sync init warning:', err));
+        }
       };
 
       request.onupgradeneeded = (event) => {
         const db = event.target.result;
-        console.log('🔄 Upgrading to Enterprise database schema...');
+        console.log('🔄 Upgrading to Offline-First Sync database schema...');
 
-        // Create all object stores
         Object.entries(this.stores).forEach(([storeName, config]) => {
           if (!db.objectStoreNames.contains(storeName)) {
             const store = db.createObjectStore(storeName, { keyPath: config.keyPath });
 
-            // Create indexes
             if (config.indexes) {
               config.indexes.forEach(indexName => {
                 store.createIndex(indexName, indexName, { unique: false });
@@ -93,71 +110,130 @@ const DB = {
         });
       };
     });
+
+    return this._readyPromise;
   },
 
-  // Add a record with audit logging
-  async add(storeName, data, userId = null) {
+  // Internal IndexedDB helpers (bypass sync queue to prevent remote echo loops)
+  async _getInternal(storeName, id) {
     await this.ready();
-
-    return new Promise((resolve, reject) => {
-      const transaction = this.db.transaction([storeName], 'readwrite');
-      const store = transaction.objectStore(storeName);
-
-      // Generate ID if not present
-      if (!data.id && storeName !== 'settings') {
-        data.id = this.generateId(storeName);
-      }
-
-      data.createdAt = data.createdAt || new Date().toISOString();
-      data.updatedAt = new Date().toISOString();
-      data.createdBy = data.createdBy || userId;
-
-      const request = store.add(data);
-
-      request.onsuccess = async () => {
-        console.log(`✅ Added to ${storeName}:`, data.id);
-
-        // Log audit trail for important stores
-        if (userId && ['students', 'faculty', 'marks', 'fees', 'feeReceipts'].includes(storeName)) {
-          await this.logAudit('CREATE', userId, storeName, data.id, null, data);
-        }
-
-        resolve(data);
-      };
-
-      request.onerror = () => {
-        console.error(`❌ Error adding to ${storeName}:`, request.error);
-        reject(request.error);
-      };
-    });
-  },
-
-  // Get a record by ID
-  async get(storeName, id) {
-    await this.ready();
-
     return new Promise((resolve, reject) => {
       const transaction = this.db.transaction([storeName], 'readonly');
       const store = transaction.objectStore(storeName);
       const request = store.get(id);
-
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
   },
 
-  // Get all records from a store
-  async getAll(storeName) {
+  async _getAllInternal(storeName) {
     await this.ready();
-
     return new Promise((resolve, reject) => {
       const transaction = this.db.transaction([storeName], 'readonly');
       const store = transaction.objectStore(storeName);
       const request = store.getAll();
-
       request.onsuccess = () => resolve(request.result || []);
       request.onerror = () => reject(request.error);
     });
+  },
+
+  async _putInternal(storeName, data) {
+    await this.ready();
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([storeName], 'readwrite');
+      const store = transaction.objectStore(storeName);
+      const request = store.put(data);
+      request.onsuccess = () => resolve(data);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async _deleteInternal(storeName, id) {
+    await this.ready();
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([storeName], 'readwrite');
+      const store = transaction.objectStore(storeName);
+      const request = store.delete(id);
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async _clearInternal(storeName) {
+    await this.ready();
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([storeName], 'readwrite');
+      const store = transaction.objectStore(storeName);
+      const request = store.clear();
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async _countInternal(storeName) {
+    await this.ready();
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([storeName], 'readonly');
+      const store = transaction.objectStore(storeName);
+      const request = store.count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async _clearAllLocalData() {
+    for (const storeName of this.dataStoreNames()) {
+      await this._clearInternal(storeName);
+    }
+  },
+
+  // Add a record with audit logging and offline sync queue
+  async add(storeName, data, userId = null) {
+    await this.ready();
+
+    const record = { ...data };
+    if (!record.id && storeName !== 'settings') {
+      record.id = this.generateId(storeName);
+    }
+
+    const now = new Date().toISOString();
+    record.createdAt = record.createdAt || now;
+    record.updatedAt = now;
+    record.createdBy = record.createdBy || userId;
+
+    await new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([storeName], 'readwrite');
+      const store = transaction.objectStore(storeName);
+      const request = store.add(record);
+
+      request.onsuccess = () => resolve(record);
+      request.onerror = () => {
+        console.error(`❌ Error adding to ${storeName}:`, request.error);
+        reject(request.error);
+      };
+    });
+
+    const recordId = storeName === 'settings' ? record.key : record.id;
+
+    if (userId && ['students', 'faculty', 'marks', 'fees', 'feeReceipts'].includes(storeName)) {
+      await this.logAudit('CREATE', userId, storeName, recordId, null, record);
+    }
+
+    if (!this.isInternalStore(storeName) && typeof window !== 'undefined' && window.Sync) {
+      await window.Sync.enqueue(storeName, 'upsert', recordId, record, record.updatedAt);
+    }
+
+    return record;
+  },
+
+  // Get a record by ID
+  async get(storeName, id) {
+    return this._getInternal(storeName, id);
+  },
+
+  // Get all records from a store
+  async getAll(storeName) {
+    return this._getAllInternal(storeName);
   },
 
   // Get records by index
@@ -188,80 +264,55 @@ const DB = {
     });
   },
 
-  // Update a record with audit logging
+  // Update a record with audit logging and offline sync queue
   async update(storeName, data, userId = null) {
     await this.ready();
 
-    // Get old data for audit
-    const oldData = userId ? await this.get(storeName, data.id) : null;
+    const recordId = storeName === 'settings' ? data.key : data.id;
+    const oldData = userId ? await this.get(storeName, recordId) : null;
+    const record = { ...data };
+    record.updatedAt = new Date().toISOString();
+    record.updatedBy = record.updatedBy || userId;
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db.transaction([storeName], 'readwrite');
-      const store = transaction.objectStore(storeName);
+    await this._putInternal(storeName, record);
 
-      data.updatedAt = new Date().toISOString();
-      data.updatedBy = data.updatedBy || userId;
+    if (userId && oldData && ['students', 'faculty', 'marks', 'fees'].includes(storeName)) {
+      await this.logAudit('UPDATE', userId, storeName, recordId, oldData, record);
+    }
 
-      const request = store.put(data);
+    if (!this.isInternalStore(storeName) && typeof window !== 'undefined' && window.Sync) {
+      await window.Sync.enqueue(storeName, 'upsert', recordId, record, record.updatedAt);
+    }
 
-      request.onsuccess = async () => {
-        console.log(`✅ Updated in ${storeName}:`, data.id);
-
-        // Log audit trail
-        if (userId && oldData && ['students', 'faculty', 'marks', 'fees'].includes(storeName)) {
-          await this.logAudit('UPDATE', userId, storeName, data.id, oldData, data);
-        }
-
-        resolve(data);
-      };
-
-      request.onerror = () => {
-        console.error(`❌ Error updating ${storeName}:`, request.error);
-        reject(request.error);
-      };
-    });
+    return record;
   },
 
-  // Delete a record with audit logging
+  // Delete a record with audit logging and offline delete tombstone
   async delete(storeName, id, userId = null) {
     await this.ready();
 
-    // Get data for audit before deletion
     const oldData = userId ? await this.get(storeName, id) : null;
+    await this._deleteInternal(storeName, id);
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db.transaction([storeName], 'readwrite');
-      const store = transaction.objectStore(storeName);
-      const request = store.delete(id);
+    if (userId && oldData) {
+      await this.logAudit('DELETE', userId, storeName, id, oldData, null);
+    }
 
-      request.onsuccess = async () => {
-        console.log(`✅ Deleted from ${storeName}:`, id);
+    if (!this.isInternalStore(storeName) && typeof window !== 'undefined' && window.Sync) {
+      await window.Sync.enqueue(storeName, 'delete', id, null, new Date().toISOString());
+    }
 
-        // Log audit trail
-        if (userId && oldData) {
-          await this.logAudit('DELETE', userId, storeName, id, oldData, null);
-        }
-
-        resolve(true);
-      };
-
-      request.onerror = () => {
-        console.error(`❌ Error deleting from ${storeName}:`, request.error);
-        reject(request.error);
-      };
-    });
+    return true;
   },
 
   // Cascade delete related records
   async cascadeDelete(storeName, id, relations = [], userId = null) {
-    // Delete related records first
     for (const relation of relations) {
       const related = await this.getByIndex(relation.store, relation.foreignKey, id);
       for (const item of related) {
         await this.delete(relation.store, item.id, userId);
       }
     }
-    // Then delete the main record
     return this.delete(storeName, id, userId);
   },
 
@@ -277,12 +328,14 @@ const DB = {
         oldData: oldData ? JSON.stringify(oldData) : null,
         newData: newData ? JSON.stringify(newData) : null,
         timestamp: new Date().toISOString(),
-        ipAddress: 'localhost' // In real app, get from server
+        updatedAt: new Date().toISOString(),
+        ipAddress: 'client'
       };
 
-      const transaction = this.db.transaction(['auditLog'], 'readwrite');
-      const store = transaction.objectStore('auditLog');
-      store.add(auditEntry);
+      await this._putInternal('auditLog', auditEntry);
+      if (typeof window !== 'undefined' && window.Sync) {
+        await window.Sync.enqueue('auditLog', 'upsert', auditEntry.id, auditEntry, auditEntry.updatedAt);
+      }
     } catch (e) {
       console.warn('Audit logging failed:', e);
     }
@@ -299,44 +352,38 @@ const DB = {
   // Clear all records in a store
   async clear(storeName) {
     await this.ready();
-
-    return new Promise((resolve, reject) => {
-      const transaction = this.db.transaction([storeName], 'readwrite');
-      const store = transaction.objectStore(storeName);
-      const request = store.clear();
-
-      request.onsuccess = () => {
-        console.log(`✅ Cleared store: ${storeName}`);
-        resolve(true);
-      };
-
-      request.onerror = () => reject(request.error);
-    });
+    if (!this.isInternalStore(storeName) && typeof window !== 'undefined' && window.Sync) {
+      const existing = await this.getAll(storeName);
+      await this._clearInternal(storeName);
+      const now = new Date().toISOString();
+      await window.Sync.runBatch(async () => {
+        for (const item of existing) {
+          const id = storeName === 'settings' ? item.key : item.id;
+          if (id) await window.Sync.enqueue(storeName, 'delete', id, null, now);
+        }
+      });
+      return true;
+    }
+    return this._clearInternal(storeName);
   },
 
-  // Clear all stores
-  async clearAll() {
+  // Clear all stores (local IndexedDB + Supabase remote reset)
+  async clearAll(options = { remote: true }) {
     await this.ready();
 
-    const storeNames = Object.keys(this.stores);
-    for (const storeName of storeNames) {
-      await this.clear(storeName);
+    if (options?.remote !== false && typeof window !== 'undefined' && window.Sync) {
+      return await window.Sync.resetRemoteAndLocal();
     }
-    console.log('✅ All stores cleared');
+
+    await this._clearAllLocalData();
+    await this._clearInternal('_syncQueue');
+    console.log('✅ All local stores cleared');
+    return { localCleared: true, remoteCleared: false };
   },
 
   // Count records in a store
   async count(storeName) {
-    await this.ready();
-
-    return new Promise((resolve, reject) => {
-      const transaction = this.db.transaction([storeName], 'readonly');
-      const store = transaction.objectStore(storeName);
-      const request = store.count();
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    return this._countInternal(storeName);
   },
 
   // Generate unique ID with prefix
@@ -360,7 +407,7 @@ const DB = {
     await this.ready();
 
     const data = {};
-    for (const storeName of Object.keys(this.stores)) {
+    for (const storeName of this.dataStoreNames()) {
       data[storeName] = await this.getAll(storeName);
     }
     data._exportedAt = new Date().toISOString();
@@ -372,12 +419,20 @@ const DB = {
   async importAll(data) {
     await this.ready();
 
-    for (const [storeName, records] of Object.entries(data)) {
-      if (this.stores[storeName] && Array.isArray(records)) {
-        for (const record of records) {
-          await this.update(storeName, record);
+    const runImport = async () => {
+      for (const [storeName, records] of Object.entries(data)) {
+        if (this.stores[storeName] && !this.isInternalStore(storeName) && Array.isArray(records)) {
+          for (const record of records) {
+            await this.update(storeName, record);
+          }
         }
       }
+    };
+
+    if (typeof window !== 'undefined' && window.Sync) {
+      await window.Sync.runBatch(runImport);
+    } else {
+      await runImport();
     }
     console.log('✅ Data imported successfully');
   },
@@ -387,7 +442,7 @@ const DB = {
     await this.ready();
 
     const stats = {};
-    for (const storeName of Object.keys(this.stores)) {
+    for (const storeName of this.dataStoreNames()) {
       stats[storeName] = await this.count(storeName);
     }
     return stats;

@@ -118,7 +118,10 @@
         </div>
     </main>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
     <script>
@@ -137,10 +140,7 @@
             setupSidebar(user.role);
 
             await Utils.guard(async () => {
-                // If ID passed in URL (e.g. from Parent dash), use it. Else use linkedId.
-                const params = new URLSearchParams(window.location.search);
-                const studentId = params.get('id') || user.linkedId;
-
+                const studentId = Utils.resolveStudentId(user);
                 await loadAttendance(studentId);
             });
         });
@@ -241,6 +241,11 @@
                 container.innerHTML += `<div class="${className}">${content}</div>`;
             }
         }
+
+        window.addEventListener('apna:sync-updated', () => {
+            const user = Auth.currentUser();
+            if (user) loadAttendance(Utils.resolveStudentId(user)).catch(console.error);
+        });
     </script>
 </body>
 

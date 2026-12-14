@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Developer Documentation - APNA SCHOOL</title>
+    <title>DBMS &amp; API Documentation - APNA SCHOOL</title>
     <link rel="stylesheet" href="css/styles.css">
     <style>
         body {
@@ -13,7 +13,7 @@
 
         .doc-section {
             background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: var(--radius-xl);
             padding: var(--space-6);
             margin-bottom: var(--space-6);
@@ -24,13 +24,20 @@
             margin-bottom: var(--space-4);
         }
 
+        .doc-section h4 {
+            color: var(--color-aqua-glow);
+            margin-bottom: var(--space-2);
+            font-size: var(--text-base);
+        }
+
         pre {
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.35);
             padding: var(--space-4);
             border-radius: var(--radius-md);
             overflow-x: auto;
             color: var(--color-aqua-glow);
             font-size: var(--text-sm);
+            line-height: 1.5;
         }
 
         code {
@@ -65,6 +72,48 @@
             background: var(--color-danger);
             color: white;
         }
+
+        .api-rpc {
+            background: var(--color-royal-indigo);
+            color: white;
+        }
+
+        .schema-card {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: var(--space-4);
+            border-radius: var(--radius-md);
+        }
+
+        .schema-card code {
+            color: #b8c4e0;
+            font-size: var(--text-xs);
+            display: block;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .dbms-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(77, 227, 255, 0.12);
+            border: 1px solid rgba(77, 227, 255, 0.3);
+            color: var(--color-aqua-glow);
+            font-size: var(--text-xs);
+            font-weight: 600;
+            margin: 4px 6px 4px 0;
+        }
+
+        .dbms-list {
+            color: rgba(255, 255, 255, 0.8);
+            padding-left: 20px;
+            line-height: 1.75;
+        }
+
+        .dbms-list li {
+            margin-bottom: 6px;
+        }
     </style>
 </head>
 
@@ -81,199 +130,364 @@
         <a href="index.html" class="navbar-brand">🎓 APNA SCHOOL</a>
         <ul class="navbar-nav">
             <li><a href="index.html" class="nav-link">Home</a></li>
+            <li><a href="verify-receipt.html" class="nav-link">Verify Receipt</a></li>
             <li><a href="login.html" class="btn btn-accent btn-sm">Login</a></li>
         </ul>
     </nav>
 
     <main class="main-content no-sidebar" style="margin-top: 100px;">
-        <div class="container" style="max-width: 900px;">
+        <div class="container" style="max-width: 980px;">
             <div class="text-center mb-8">
-                <h1 style="font-size: var(--text-4xl); color: var(--color-aqua-glow); margin-bottom: var(--space-4);">💻
-                    Developer Documentation</h1>
-                <p style="color: rgba(255,255,255,0.7);">Technical guide for the APNA SCHOOL Management System</p>
+                <h1 style="font-size: var(--text-4xl); color: var(--color-aqua-glow); margin-bottom: var(--space-3);">🗄️
+                    DBMS &amp; API Documentation</h1>
+                <p style="color: rgba(255,255,255,0.75); max-width: 720px; margin: 0 auto;">
+                    Hybrid Offline-First Database Management System Architecture — Local IndexedDB (v3.0) +
+                    Cloud PostgreSQL 17 (Supabase Realtime) with Last-Write-Wins Conflict Resolution
+                </p>
+                <div style="margin-top: var(--space-4);">
+                    <span class="dbms-pill">21 Domain Tables / Stores</span>
+                    <span class="dbms-pill">2 Sync Control Stores</span>
+                    <span class="dbms-pill">PostgreSQL 17 + JSONB</span>
+                    <span class="dbms-pill">Offline Outbox + Tombstones</span>
+                    <span class="dbms-pill">Realtime CDC Sync</span>
+                    <span class="dbms-pill">Audit Trail &amp; Atomic Reset</span>
+                </div>
             </div>
 
-            <!-- Architecture -->
+            <!-- DBMS Core Highlights -->
             <div class="doc-section">
-                <h3>📚 Project Architecture</h3>
+                <h3>🏛️ DBMS Architecture &amp; Design Focus</h3>
+                <p style="color: rgba(255,255,255,0.78); margin-bottom: var(--space-4); line-height: 1.65;">
+                    APNA SCHOOL is engineered around a <strong>dual-tier Database Management System</strong>: every read and
+                    write executes against the local transactional <strong>IndexedDB (<code>ApnaSchoolDB</code> v3)</strong>
+                    for zero-latency offline availability, while an outbox replication engine synchronizes bi-directionally
+                    with <strong>Supabase PostgreSQL 17</strong> over REST RPCs and WebSocket Realtime channels.
+                </p>
+                <pre>
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        CLIENT BROWSER (OFFLINE-FIRST)                        │
+│                                                                              │
+│  UI Operation ──▶ Schema.validate() ──▶ IndexedDB (ApnaSchoolDB v3.0)        │
+│                                             │                                │
+│                        ┌────────────────────┴────────────────────┐           │
+│                        ▼                                         ▼           │
+│               21 Domain Stores                          _syncQueue (Outbox)  │
+│         (Secondary Indexes + AuditLog)            (Coalesced Upserts/Deletes)│
+└────────────────────────▲─────────────────────────────────────────┬───────────┘
+                         │                                         │
+          Realtime CDC   │                                         │ Online /
+       (postgres_changes)│                                         │ Reconnect
+                         │                                         ▼
+┌────────────────────────┴─────────────────────────────────────────────────────┐
+│                     SUPABASE CLOUD (POSTGRESQL 17)                           │
+│                                                                              │
+│  sync_push_batch(JSONB) RPC ──▶ LWW Check (updated_at) ──▶ 21 Public Tables  │
+│  reset_all_data() RPC       ──▶ Atomic TRUNCATE        ──▶ sync_meta (Epoch) │
+└──────────────────────────────────────────────────────────────────────────────┘
+                </pre>
+
+                <ul class="dbms-list" style="margin-top: var(--space-4);">
+                    <li><strong>Offline Persistence &amp; Outbox Queue (<code>_syncQueue</code>):</strong> Local inserts, updates, and deletes succeed without internet and coalesce by deterministic key <code>storeName::recordId</code>.</li>
+                    <li><strong>Soft-Delete Tombstones (<code>deleted_at</code>):</strong> Deleting a record offline stores a tombstone timestamp so reconnecting deletes it on the server and propagates the deletion to all other clients instead of resurrecting stale rows.</li>
+                    <li><strong>Last-Write-Wins (LWW) Concurrency Control:</strong> Both server (<code>sync_push_batch</code> PL/pgSQL <code>WHERE updated_at &lt;= EXCLUDED.updated_at</code>) and client (<code>Sync.applyRemoteRow()</code>) enforce timestamp ordering.</li>
+                    <li><strong>Schema Constraints &amp; Referential Integrity:</strong> <code>Schema.validate()</code> enforces types, required fields, ranges, enums, and regex patterns; <code>DB.validateReference()</code> and <code>DB.cascadeDelete()</code> maintain integrity across related stores.</li>
+                    <li><strong>Audit Logging &amp; History:</strong> <code>auditLog</code> records <code>CREATE</code>, <code>UPDATE</code>, and <code>DELETE</code> snapshots (<code>oldData</code>/<code>newData</code>, actor, timestamp) alongside <code>marksHistory</code>.</li>
+                    <li><strong>Atomic Multi-Device Reset:</strong> <code>DB.clearAll({ remote: true })</code> clears local IndexedDB, invokes PostgreSQL <code>reset_all_data()</code> (<code>TRUNCATE TABLE</code> across all 21 tables), and increments <code>sync_meta.reset_epoch</code> so connected devices wipe stale local caches automatically.</li>
+                </ul>
+            </div>
+
+            <!-- Architecture Tree -->
+            <div class="doc-section">
+                <h3>📚 Project &amp; Database File Structure</h3>
                 <pre>
 APNA SCHOOL/
-├── index.html              # Landing page
-├── login.html              # Multi-role authentication
-├── admin-dashboard.html    # Admin portal
-├── student-dashboard.html  # Student view
-├── faculty-dashboard.html  # Teacher portal
-├── parent-dashboard.html   # Guardian access
-├── developer-dashboard.html # System tools
-├── students.html           # Student CRUD
-├── faculty.html            # Faculty CRUD
-├── attendance.html         # Attendance tracking
-├── marks.html              # Marks & PDF export
-├── fees.html               # Fee management
-├── timetable.html          # Class schedules
-├── settings.html           # Configuration
-├── css/
-│   ├── tokens.css          # Design variables
-│   └── styles.css          # Main styles
-└── js/
-    ├── db.js               # IndexedDB wrapper
-    ├── auth.js             # Authentication
-    ├── utils.js            # Utilities
-    ├── seed.js             # Demo data
-    ├── admin.js            # Admin logic
-    └── student.js          # Student CRUD
-        </pre>
+├── supabase/
+│   ├── config.toml                                 # Supabase CLI project configuration
+│   └── migrations/
+│       └── 20261214000001_apna_school_sync.sql     # 21 tables, sync_meta, RLS, Realtime &amp; RPCs
+├── js/
+│   ├── vendor/supabase.min.js                      # Vendored @supabase/supabase-js v2 SDK
+│   ├── supabase-config.js                          # Supabase URL, anon key &amp; store-to-table map
+│   ├── sync.js                                     # Outbox queue, LWW sync, Realtime &amp; reset epoch
+│   ├── db.js                                       # IndexedDB v3.0 wrapper + audit trail + cascade ops
+│   ├── schema.js                                   # Entity schemas, constraints &amp; grade engine
+│   ├── auth.js                                     # Role-based access &amp; SHA-256 credential hashing
+│   ├── seed.js                                     # Enterprise demo data seeder (batch-synced)
+│   ├── subjects.js                                 # Subject, faculty assignment &amp; assessment CRUD
+│   ├── receipts.js                                 # Fee receipt ledger, cancellation &amp; verification
+│   ├── marks-card.js                               # Transcript &amp; marks card report generator
+│   ├── exports.js                                  # CSV, Excel XML &amp; printable PDF exports
+│   └── utils.js                                    # Escaping, formatting, confirm &amp; reset helpers
+├── admin-dashboard.html / developer-dashboard.html / settings.html
+├── students.html / faculty.html / subjects.html / attendance.html / marks.html / fees.html
+├── circulars.html / timetable.html / verify-receipt.html / login.html / index.html
+└── student-*.html / faculty-dashboard.html / parent-dashboard.html
+                </pre>
+            </div>
+
+            <!-- Relational & Store Schema -->
+            <div class="doc-section">
+                <h3>📊 Database Schema (21 Domain Entities + 2 Sync Stores)</h3>
+                <p style="color: rgba(255,255,255,0.75); margin-bottom: var(--space-4);">
+                    Every local IndexedDB store mirrors a PostgreSQL table in <code>public</code> with
+                    <code>(id TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ, deleted_at TIMESTAMPTZ)</code>,
+                    B-tree indexes on <code>updated_at</code> / <code>deleted_at</code>, and secondary indexes in IndexedDB.
+                </p>
+
+                <div class="grid grid-2 gap-4">
+                    <div class="schema-card">
+                        <h4>1. users &rarr; <code>public.users</code></h4>
+                        <code>PK: id | Indexes: username, role, linkedId<br>{ id, username, passwordHash, role, name, linkedId, email }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>2. academicYears &rarr; <code>public.academic_years</code></h4>
+                        <code>PK: id | Indexes: year, isCurrent<br>{ id, year, name, startDate, endDate, isCurrent }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>3. classes &rarr; <code>public.classes</code></h4>
+                        <code>PK: id | Indexes: name, academicYearId<br>{ id, name, grade, academicYearId, capacity }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>4. sections &rarr; <code>public.sections</code></h4>
+                        <code>PK: id | Indexes: name, classId<br>{ id, name, classId, classTeacherId }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>5. students &rarr; <code>public.students</code></h4>
+                        <code>PK: id | Indexes: rollNo, classId, sectionId, name, academicYearId<br>{ id, name, rollNo, classId, sectionId, academicYearId, dob, gender, guardianName, guardianPhone, status }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>6. faculty &rarr; <code>public.faculty</code></h4>
+                        <code>PK: id | Indexes: email, name, department<br>{ id, name, email, phone, department, designation, qualification, subjects[], assignedClasses[], status }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>7. subjects &rarr; <code>public.subjects</code></h4>
+                        <code>PK: id | Indexes: name, code, facultyId, classId<br>{ id, name, code, icon, description, credits, isElective }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>8. subjectAssignments &rarr; <code>public.subject_assignments</code></h4>
+                        <code>PK: id | Indexes: subjectId, facultyId, classId, sectionId, academicYearId<br>{ id, subjectId, facultyId, classId, sectionId, academicYearId }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>9. assessmentTypes &rarr; <code>public.assessment_types</code></h4>
+                        <code>PK: id | Indexes: name, subjectId, maxMarks<br>{ id, name, subjectId, academicYearId, maxMarks, weightage, examDate, order }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>10. marks &amp; marksHistory</h4>
+                        <code>PK: id | Indexes: studentId, subjectId, assessmentId, academicYearId<br>marksHistory indexes: marksId, modifiedBy, modifiedAt</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>11. attendance &rarr; <code>public.attendance</code></h4>
+                        <code>PK: id | Indexes: studentId, date, classId, sectionId<br>{ id, studentId, date, status, classId, sectionId, markedBy, markedAt }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>12. feeStructure &amp; fees</h4>
+                        <code>feeStructure indexes: classId, academicYearId, feeType<br>fees indexes: studentId, status, dueDate, academicYearId ({ totalAmount, paidAmount, balance, status })</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>13. feeReceipts &rarr; <code>public.fee_receipts</code></h4>
+                        <code>PK: id | Indexes: receiptNumber, studentId, feeId, date, status<br>{ id, receiptNumber, studentId, feeId, amount, paymentMode, paymentDate, verificationCode, status }</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>14. circulars &amp; notifications</h4>
+                        <code>circulars indexes: type, priority, publishedAt, expiresAt, targetRoles<br>notifications indexes: userId, type, isRead, createdAt</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>15. timetable &amp; settings</h4>
+                        <code>timetable PK: id | Indexes: classId, sectionId, day, academicYearId<br>settings PK: key ({ key, value })</code>
+                    </div>
+                    <div class="schema-card">
+                        <h4>16. auditLog &amp; pdfTemplates</h4>
+                        <code>auditLog indexes: action, userId, entityType, entityId, timestamp<br>pdfTemplates indexes: type, name</code>
+                    </div>
+                    <div class="schema-card" style="grid-column: span 2;">
+                        <h4>17. Sync Control Stores: <code>_syncQueue</code>, <code>_syncMeta</code> &amp; <code>public.sync_meta</code></h4>
+                        <code>_syncQueue (PK: id = storeName::recordId): { storeName, table, recordId, op: 'upsert'|'delete', data, updatedAt, deletedAt }<br>_syncMeta (PK: key): { lastPullAt, resetEpoch, pendingReset } &harr; public.sync_meta (reset_epoch, updated_at)</code>
+                    </div>
+                </div>
             </div>
 
             <!-- Database API -->
             <div class="doc-section">
-                <h3>💾 Database API (db.js)</h3>
-                <p style="color: rgba(255,255,255,0.7); margin-bottom: var(--space-4);">IndexedDB wrapper for all data
-                    operations.</p>
+                <h3>💾 Database API (<code>js/db.js</code>)</h3>
+                <p style="color: rgba(255,255,255,0.75); margin-bottom: var(--space-4);">
+                    Unified CRUD, indexing, cascade deletion, audit logging, and export/import wrapper over
+                    <code>IndexedDB</code> v3.0 that automatically enqueues mutations to <code>Sync</code>.
+                </p>
 
-                <div style="margin-bottom: var(--space-4);">
+                <div style="margin-bottom: var(--space-3);">
                     <span class="api-method api-get">INIT</span>
                     <code style="color: white;">DB.ready()</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Initialize database connection.
-                        Auto-creates stores.</p>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Opens <code>ApnaSchoolDB</code> v3, creates missing object stores/indexes, and initializes background <code>Sync</code>.</p>
                 </div>
 
-                <div style="margin-bottom: var(--space-4);">
+                <div style="margin-bottom: var(--space-3);">
                     <span class="api-method api-post">CREATE</span>
-                    <code style="color: white;">DB.add(storeName, data)</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Add new record. Auto-generates
-                        ID if not provided.</p>
+                    <code style="color: white;">DB.add(storeName, data, userId = null)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Inserts record locally with auto-ID &amp; <code>createdAt</code>/<code>updatedAt</code>, writes audit entry, and queues <code>upsert</code>.</p>
                 </div>
 
-                <div style="margin-bottom: var(--space-4);">
+                <div style="margin-bottom: var(--space-3);">
                     <span class="api-method api-get">READ</span>
-                    <code style="color: white;">DB.get(storeName, id)</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Get record by ID.</p>
+                    <code style="color: white;">DB.get(storeName, id)</code> / <code style="color: white;">DB.getAll(storeName)</code> / <code style="color: white;">DB.count(storeName)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Reads records directly from local IndexedDB (works offline with zero network dependency).</p>
                 </div>
 
-                <div style="margin-bottom: var(--space-4);">
-                    <span class="api-method api-get">READ ALL</span>
-                    <code style="color: white;">DB.getAll(storeName)</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Get all records from a store.
-                    </p>
+                <div style="margin-bottom: var(--space-3);">
+                    <span class="api-method api-get">INDEX / QUERY</span>
+                    <code style="color: white;">DB.getByIndex(storeName, indexName, value)</code> / <code style="color: white;">DB.query(storeName, conditions)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Performs IndexedDB secondary-index lookups and multi-condition filtering.</p>
                 </div>
 
-                <div style="margin-bottom: var(--space-4);">
+                <div style="margin-bottom: var(--space-3);">
                     <span class="api-method api-put">UPDATE</span>
-                    <code style="color: white;">DB.update(storeName, data)</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Update existing record.</p>
+                    <code style="color: white;">DB.update(storeName, data, userId = null)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Updates record with fresh <code>updatedAt</code>, logs diff to <code>auditLog</code>, and queues LWW <code>upsert</code>.</p>
+                </div>
+
+                <div style="margin-bottom: var(--space-3);">
+                    <span class="api-method api-delete">DELETE</span>
+                    <code style="color: white;">DB.delete(storeName, id, userId = null)</code> / <code style="color: white;">DB.cascadeDelete(storeName, id, relations, userId)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Deletes locally, records audit entry, and queues a <code>deleted_at</code> tombstone for remote sync.</p>
                 </div>
 
                 <div style="margin-bottom: var(--space-4);">
-                    <span class="api-method api-delete">DELETE</span>
-                    <code style="color: white;">DB.delete(storeName, id)</code>
-                    <p style="color: #888; font-size: var(--text-sm); margin-top: 4px;">Remove record by ID.</p>
+                    <span class="api-method api-delete">RESET / BACKUP</span>
+                    <code style="color: white;">DB.clearAll({ remote: true })</code> / <code style="color: white;">DB.exportAll()</code> / <code style="color: white;">DB.importAll(data)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Wipes both local IndexedDB and remote Supabase tables (or queues <code>pendingReset</code> if offline), or exports/imports full JSON snapshots.</p>
                 </div>
 
                 <pre>
-// Example Usage
+// Example: Offline-safe CRUD + Indexed Lookup + Cascade Delete
 await DB.ready();
-await DB.add('students', { name: 'John', class: '10A' });
-const students = await DB.getAll('students');
-        </pre>
+const student = await DB.add('students', {
+  name: 'Aarav Sharma', rollNo: '202410A001', classId: 'cls_10', sectionId: 'sec_10a'
+}, currentUser.userId);
+
+const classStudents = await DB.getByIndex('students', 'classId', 'cls_10');
+const active10A = await DB.query('students', { classId: 'cls_10', status: 'Active' });
+
+await DB.cascadeDelete('students', student.id, [
+  { store: 'marks', foreignKey: 'studentId' },
+  { store: 'attendance', foreignKey: 'studentId' }
+], currentUser.userId);
+                </pre>
+            </div>
+
+            <!-- Sync & Realtime API -->
+            <div class="doc-section">
+                <h3>⚡ Offline Sync &amp; Supabase Realtime API (<code>js/sync.js</code>)</h3>
+                <p style="color: rgba(255,255,255,0.75); margin-bottom: var(--space-4);">
+                    Handles bidirectional synchronization between IndexedDB and Supabase PostgreSQL with
+                    <code>BroadcastChannel</code> cross-tab propagation and WebSocket Realtime updates.
+                </p>
+
+                <div style="margin-bottom: var(--space-3);">
+                    <span class="api-method api-post">SYNC</span>
+                    <code style="color: white;">Sync.syncNow()</code> / <code style="color: white;">Sync.flushQueue()</code> / <code style="color: white;">Sync.pullChanges()</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Coalesces concurrent sync calls, processes pending resets, pushes outbox batches (150 items/RPC), and pulls paginated incremental updates (1,000 rows/page with 30s clock-skew overlap).</p>
+                </div>
+
+                <div style="margin-bottom: var(--space-3);">
+                    <span class="api-method api-rpc">RPC</span>
+                    <code style="color: white;">public.sync_push_batch(items JSONB)</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">PostgreSQL <code>SECURITY DEFINER</code> RPC performing atomic upserts/tombstones only when <code>EXCLUDED.updated_at &gt;= table.updated_at</code>.</p>
+                </div>
+
+                <div style="margin-bottom: var(--space-4);">
+                    <span class="api-method api-rpc">RPC</span>
+                    <code style="color: white;">Sync.resetRemoteAndLocal()</code> &rarr; <code style="color: white;">public.reset_all_data()</code>
+                    <p style="color: #9aa7c7; font-size: var(--text-sm); margin-top: 4px;">Truncates all 21 Postgres tables atomically and increments <code>sync_meta.reset_epoch</code> so all connected devices purge local data.</p>
+                </div>
+
+                <pre>
+// Listen for Realtime or Sync updates in any UI module
+window.addEventListener('apna:sync-updated', (event) =&gt; {
+  const { op, storeName, recordId } = event.detail;
+  console.log(`Synced [${op}] on ${storeName}:`, recordId);
+  reloadCurrentView();
+});
+
+// Batch writes (e.g. Demo Seed) flush in grouped RPC batches when online
+await Sync.runBatch(async () =&gt; {
+  await Seed.populateAll();
+});
+                </pre>
+            </div>
+
+            <!-- Schema & Validation API -->
+            <div class="doc-section">
+                <h3>🛡️ Schema Validation &amp; Integrity API (<code>js/schema.js</code>)</h3>
+                <pre>
+const data = Schema.applyDefaults('student', formInput);
+const check = Schema.validate('student', data);
+if (!check.valid) {
+  Utils.showToast(check.errors[0], 'error');
+}
+
+// Grade calculation &amp; marks statistics
+const stats = Schema.calculateMarksStats(88, 100);
+// { marksObtained: 88, maxMarks: 100, percentage: 88, grade: 'A', status: 'Excellent', isPassed: true }
+                </pre>
             </div>
 
             <!-- Auth API -->
             <div class="doc-section">
-                <h3>🔐 Authentication API (auth.js)</h3>
-                <p style="color: rgba(255,255,255,0.7); margin-bottom: var(--space-4);">SHA-256 password hashing with
-                    session management.</p>
+                <h3>🔐 Authentication &amp; RBAC API (<code>js/auth.js</code>)</h3>
+                <p style="color: rgba(255,255,255,0.75); margin-bottom: var(--space-4);">
+                    Role-based access control across 5 roles (<code>admin</code>, <code>faculty</code>,
+                    <code>student</code>, <code>parent</code>, <code>developer</code>) with Web Crypto SHA-256
+                    hashing and <code>sessionStorage</code> session tokens.
+                </p>
 
                 <pre>
-// Login
+// Authenticate against synced users store
 const result = await Auth.login(username, password, role);
 if (result.success) {
   Auth.redirectToDashboard(role);
 }
 
-// Check auth
-if (!Auth.isLoggedIn()) { /* redirect */ }
+// Route &amp; role guards
 Auth.requireRole(['admin', 'developer']);
-
-// Get current user
-const user = Auth.currentUser();
-// { userId, username, name, role, linkedId }
+const studentId = Utils.resolveStudentId(Auth.currentUser()); // Prevents student IDOR via ?id=
 
 // Logout
 Auth.logout();
-        </pre>
-            </div>
-
-            <!-- Data Stores -->
-            <div class="doc-section">
-                <h3>📊 Database Stores</h3>
-                <div class="grid grid-2 gap-4">
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">users</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, username, passwordHash, role, name, linkedId }</code>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">students</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, name, rollNo, class, dob, guardianName, phone }</code>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">faculty</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, name, email, phone, subjects[], assignedClasses[] }</code>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">attendance</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, studentId, date, status, classId, markedBy }</code>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">marks</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, studentId, subjectId, examType, marks, maxMarks }</code>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <h4 style="color: var(--color-aqua-glow);">fees</h4>
-                        <code
-                            style="color: #888; font-size: var(--text-xs);">{ id, studentId, totalAmount, paidAmount, balance, status }</code>
-                    </div>
-                </div>
+                </pre>
             </div>
 
             <!-- Technologies -->
             <div class="doc-section">
-                <h3>🛠️ Technologies Used</h3>
+                <h3>🛠️ DBMS &amp; Application Stack</h3>
                 <div class="grid grid-3 gap-4 text-center">
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">🌐</div>
-                        <strong style="color: white;">HTML5</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">Semantic markup</p>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">🎨</div>
-                        <strong style="color: white;">CSS3</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">Glassmorphism design</p>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">⚡</div>
-                        <strong style="color: white;">JavaScript ES6+</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">Vanilla JS, no frameworks</p>
-                    </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
+                    <div class="schema-card">
                         <div style="font-size: 2rem; margin-bottom: var(--space-2);">💾</div>
-                        <strong style="color: white;">IndexedDB</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">Local database</p>
+                        <strong style="color: white;">IndexedDB v3.0</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">Local transactional DB &amp; outbox</p>
                     </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
+                    <div class="schema-card">
+                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">🐘</div>
+                        <strong style="color: white;">Supabase PostgreSQL 17</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">Cloud JSONB + PL/pgSQL RPCs</p>
+                    </div>
+                    <div class="schema-card">
+                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">⚡</div>
+                        <strong style="color: white;">Supabase Realtime</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">WebSocket CDC replication</p>
+                    </div>
+                    <div class="schema-card">
                         <div style="font-size: 2rem; margin-bottom: var(--space-2);">🔒</div>
-                        <strong style="color: white;">Web Crypto</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">SHA-256 hashing</p>
+                        <strong style="color: white;">Web Crypto &amp; RLS</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">SHA-256 hashing &amp; Postgres policies</p>
                     </div>
-                    <div style="background: rgba(0,0,0,0.2); padding: var(--space-4); border-radius: var(--radius-md);">
-                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">📱</div>
-                        <strong style="color: white;">Responsive</strong>
-                        <p style="color: #888; font-size: var(--text-xs);">Mobile-first design</p>
+                    <div class="schema-card">
+                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">🎨</div>
+                        <strong style="color: white;">Crystal Glass UI</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">HTML5 + CSS3 Glassmorphism</p>
+                    </div>
+                    <div class="schema-card">
+                        <div style="font-size: 2rem; margin-bottom: var(--space-2);">📄</div>
+                        <strong style="color: white;">Reports &amp; Exports</strong>
+                        <p style="color: #888; font-size: var(--text-xs);">CSV, Excel XML, Receipts &amp; Marks Cards</p>
                     </div>
                 </div>
             </div>
@@ -281,13 +495,11 @@ Auth.logout();
             <!-- Team -->
             <div class="doc-section">
                 <h3>👥 Development Team</h3>
-                <div style="color: rgba(255,255,255,0.7);">
+                <div style="color: rgba(255,255,255,0.75);">
                     <p><strong>Mohamed Fazil Pasha</strong> - Full Stack Developer</p>
-                    <p><strong>Jeevan MN</strong> - Frontend Developer</p>
-                    <p><strong>Shanthanu Kyashup</strong> - Backend Developer</p>
-                    <p><strong>Arun Kumar</strong> - UI/UX Designer</p>
-                    <p style="margin-top: var(--space-4); color: #888;">Under the guidance of <strong>Prof. Gangutai
-                            Uramanatti</strong><br>Siddaganga Institute of Technology</p>
+                    <p><strong>Manjunatha K</strong></p>
+                    <p><strong>Rohan Bhushan</strong></p>
+                    <p style="margin-top: var(--space-4); color: #888;">Under the guidance of <strong>Dr. Kavitha H</strong><br>Siddaganga Institute of Technology</p>
                 </div>
             </div>
         </div>
@@ -295,7 +507,7 @@ Auth.logout();
 
     <footer
         style="background: rgba(10, 15, 44, 0.95); padding: var(--space-8); text-align: center; color: rgba(255,255,255,0.5); margin-top: var(--space-12);">
-        <p>Version 3.0 Crystal Glass Edition | December 2025</p>
+        <p>Version 3.0 Crystal Glass Edition | DBMS + Offline-First Realtime Sync | 2026-2027</p>
     </footer>
 </body>
 

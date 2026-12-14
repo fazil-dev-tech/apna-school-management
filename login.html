@@ -395,7 +395,16 @@
 
                 <!-- Demo Credentials -->
                 <div class="credentials-box">
-                    <h4>🔑 Demo Credentials</h4>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="margin: 0;">🔑 Demo Credentials</h4>
+                        <button type="button" id="seedLoginBtn" onclick="seedDemoFromLogin()"
+                            style="background: #5A3FFF; color: white; border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                            🌱 Seed Demo Data
+                        </button>
+                    </div>
+                    <p id="resetNotice" style="display: none; margin: 0 0 10px 0; font-size: 12px; color: #D93025; font-weight: 500;">
+                        Database was reset and is currently empty. Click "Seed Demo Data" to populate demo accounts.
+                    </p>
                     <div class="credential-grid">
                         <div class="credential-item">
                             <div class="role">Admin</div>
@@ -427,11 +436,69 @@
         </div>
     </div>
 
-    <script src="js/db.js"></script>
+    <script src="js/vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/utils.js"></script>
+    <script src="js/seed.js"></script>
     <script>
         let selectedRole = 'admin';
+        let seedReadyPromise = null;
+
+        async function ensureDemoData() {
+            await DB.ready();
+
+            // Pull latest remote data first if online
+            if (window.Sync && window.Sync.isOnline()) {
+                await window.Sync.syncNow();
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const isPostReset = params.get('reset') === '1';
+            const userCount = await DB.count('users');
+
+            if (userCount === 0) {
+                if (isPostReset) {
+                    const notice = document.getElementById('resetNotice');
+                    if (notice) notice.style.display = 'block';
+                    return { success: false, message: 'Database reset - awaiting manual seed' };
+                }
+                return await Seed.populateAll();
+            }
+            return { success: false, message: 'Already seeded' };
+        }
+
+        async function seedDemoFromLogin() {
+            const btn = document.getElementById('seedLoginBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Seeding...';
+            try {
+                const result = await Seed.populateAll();
+                if (result.success) {
+                    const notice = document.getElementById('resetNotice');
+                    if (notice) notice.style.display = 'none';
+                    if (window.Sync && window.Sync.isOnline()) {
+                        await window.Sync.flushQueue();
+                        Utils.showToast('Demo data seeded & synced to Supabase!', 'success');
+                    } else {
+                        Utils.showToast('Demo data seeded offline. Will sync when online.', 'warning');
+                    }
+                } else {
+                    Utils.showToast(result.message || 'Database already has data', 'info');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🌱 Seed Demo Data';
+            }
+        }
+
+        window.addEventListener('apna:sync-updated', async () => {
+            const count = await DB.count('users');
+            const notice = document.getElementById('resetNotice');
+            if (notice && count > 0) notice.style.display = 'none';
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
@@ -442,7 +509,12 @@
             if (Auth.isLoggedIn()) {
                 const user = Auth.currentUser();
                 Auth.redirectToDashboard(user.role);
+                return;
             }
+
+            seedReadyPromise = ensureDemoData().catch(error => {
+                console.error('Auto-seed error:', error);
+            });
         });
 
         function selectRole(role) {
@@ -479,6 +551,11 @@
             btn.textContent = 'Signing in...';
 
             try {
+                if (seedReadyPromise) {
+                    await seedReadyPromise;
+                } else {
+                    await ensureDemoData();
+                }
                 const result = await Auth.login(username, password, role);
 
                 if (result.success) {
